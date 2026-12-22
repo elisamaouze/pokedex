@@ -56,7 +56,33 @@ const sortButton = document.querySelector('#sort'); // le bouton de tri (# ou A)
  * @returns {HTMLLIElement}
  */
 function createCard(pokemon) {
-  // TODO ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « createCard ».
+  // Chaque morceau de la carte : on crée la balise, on lui donne sa classe, puis son contenu.
+  const number = document.createElement('span');
+  number.className = 'card-number';
+  number.textContent = `#${pokemon.number}`;
+
+  const image = document.createElement('img');
+  image.className = 'card-image';
+  image.src = pokemon.image;
+  image.alt = ''; // décorative : le nom est écrit juste en dessous
+  image.width = 72;
+  image.height = 72;
+
+  const name = document.createElement('span');
+  name.className = 'card-name';
+  name.textContent = pokemon.name; // textContent, jamais innerHTML : le texte reste du texte
+
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'card';
+  card.dataset.id = pokemon.id; // donne data-id="7" : dira sur quelle carte on a cliqué
+  // Étape 3 : la carte naît déjà colorée si son Pokémon est dans l'équipe (sinon une recherche effacerait la couleur).
+  card.classList.toggle('card-in-team', isInTeam(pokemon.id));
+  card.append(number, image, name);
+
+  const item = document.createElement('li');
+  item.append(card);
+  return item;
 }
 
 /**
@@ -75,7 +101,16 @@ function createCard(pokemon) {
  * @param {Pokemon[]} pokemons
  */
 function renderList(pokemons) {
-  // TODO ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « renderList ».
+  // 1. Vider la liste : les cartes d'avant disparaissent.
+  listElement.replaceChildren();
+
+  // 2. Une carte par Pokémon reçu.
+  pokemons.forEach((pokemon) => {
+    listElement.append(createCard(pokemon));
+  });
+
+  // 3. Le message sous la liste : seulement si rien ne correspond.
+  listStatus.textContent = pokemons.length === 0 ? 'Aucun Pokémon ne correspond à votre recherche.' : '';
 }
 
 /**
@@ -105,8 +140,17 @@ function normalize(text) {
  * @returns {Pokemon[]}
  */
 function getVisiblePokemons() {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « getVisiblePokemons ».
-  return allPokemons;
+  // 1. Filtrer : on compare les deux textes sans accents ni majuscules ("evoli" trouve "Évoli").
+  //    Bonus : on cherche aussi dans le numéro avec son # ("#007" ou "007" trouve Carapuce).
+  const query = normalize(criteria.query.trim());
+  const found = allPokemons.filter((pokemon) =>
+    normalize(pokemon.name).includes(query) || `#${pokemon.number}`.includes(query));
+
+  // 2. Trier. filter a déjà fait une copie : allPokemons garde son ordre d'origine.
+  if (criteria.sort === 'name') {
+    return found.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+  return found.sort((a, b) => a.id - b.id);
 }
 
 /** Fourni : affiche la liste selon les critères actuels. */
@@ -134,8 +178,44 @@ function refreshList() {
  *   - elles ont besoin de showDetail et de currentPokemon.
  */
 function setupList() {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 2, section « setupList ».
-  // TODO ★★★ Les flèches de la fiche : voir la spécification au-dessus de cette fonction. Indices : page de l'étape 2, section « Les flèches ».
+  // 1. La recherche : à chaque lettre tapée, on retient le texte et on réaffiche la liste.
+  searchInput.addEventListener('input', () => {
+    criteria.query = searchInput.value;
+    refreshList();
+  });
+
+  // 2. Le tri : chaque clic bascule entre "par numéro" et "par nom".
+  sortButton.addEventListener('click', () => {
+    if (criteria.sort === 'number') {
+      criteria.sort = 'name';
+      sortButton.textContent = 'A';
+      sortButton.setAttribute('aria-label', 'Trier par numéro'); // ce que fera le PROCHAIN clic
+    } else {
+      criteria.sort = 'number';
+      sortButton.textContent = '#';
+      sortButton.setAttribute('aria-label', 'Trier par nom');
+    }
+    sortButton.dataset.sort = criteria.sort;
+    refreshList();
+  });
+
+  // 3. Les cartes : un seul écouteur sur toute la liste (délégation).
+  //    closest remonte du point cliqué (l'image, le nom…) jusqu'à la carte ; null si on clique entre deux cartes.
+  listElement.addEventListener('click', (event) => {
+    const card = event.target.closest('.card');
+    if (card === null) {
+      return;
+    }
+    showDetail(Number(card.dataset.id));
+  });
+
+  // ★★★ Les flèches de la fiche : le numéro juste avant ou juste après, quel que soit le tri.
+  document.querySelector('#detail-prev').addEventListener('click', () => {
+    showDetail(currentPokemon.id - 1);
+  });
+  document.querySelector('#detail-next').addEventListener('click', () => {
+    showDetail(currentPokemon.id + 1);
+  });
 }
 
 /**
@@ -216,8 +296,32 @@ function showDetail(id) {
   }
   currentPokemon = pokemon;
 
-  // TODO ★★★ À toi de jouer : remplis la fiche avec ce Pokémon (spécification ci-dessus).
-  // Pourquoi, découpage et indices : page de l'étape 2, section « showDetail ».
+  // 1. Les textes simples.
+  document.querySelector('#detail-name').textContent = pokemon.name;
+  document.querySelector('#detail-number').textContent = `#${pokemon.number}`;
+  document.querySelector('#detail-weight').textContent = pokemon.weight;
+  document.querySelector('#detail-height').textContent = pokemon.height;
+  document.querySelector('#detail-description').textContent = pokemon.description;
+  document.querySelector('#detail-abilities').textContent = pokemon.abilities.join('\n'); // une capacité par ligne
+
+  // 2. L'image, avec le nom en texte de remplacement.
+  const image = document.querySelector('#detail-image');
+  image.src = pokemon.image;
+  image.alt = pokemon.name;
+
+  // 3. La couleur de la fiche vient du type principal (data-type="water" colore en bleu).
+  document.querySelector('#view-detail').dataset.type = pokemon.types[0].key;
+
+  // 4. Les listes : on vide d'abord, sinon les pastilles du Pokémon d'avant restent.
+  const types = document.querySelector('#detail-types');
+  types.replaceChildren(...pokemon.types.map(createTypePill));
+  const stats = document.querySelector('#detail-stats');
+  stats.replaceChildren(...pokemon.stats.map(createStatRow));
+
+  // 5. Les flèches : pas de précédent avant le premier, pas de suivant après le dernier.
+  const ids = allPokemons.map((item) => item.id);
+  document.querySelector('#detail-prev').disabled = pokemon.id === Math.min(...ids);
+  document.querySelector('#detail-next').disabled = pokemon.id === Math.max(...ids);
 
   // Fourni : le bouton de l'équipe (étape 3), puis l'affichage de la fiche.
   updateTeamButton(pokemon);
