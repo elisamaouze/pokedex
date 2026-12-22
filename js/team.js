@@ -28,8 +28,8 @@ let team = [];
  * @returns {boolean}
  */
 function isInTeam(id) {
-  // TODO ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 3, section « isInTeam ».
-  return false;
+  // includes cherche la valeur dans le tableau : team = [7, 25] et id = 25 donnent true.
+  return team.includes(id);
 }
 
 /**
@@ -46,7 +46,9 @@ function isInTeam(id) {
  * @param {number} id
  */
 function removeFromTeam(id) {
-  // TODO ★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 3, section « removeFromTeam ».
+  // filter garde chaque membre dont l'id est différent de celui à retirer, dans le même ordre.
+  // Il renvoie un NOUVEAU tableau : on le range dans team (d'où le let, et pas const).
+  team = team.filter((memberId) => memberId !== id);
 }
 
 /**
