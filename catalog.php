@@ -1,4 +1,3 @@
-
 <?php
 // ==================================================
 // ÉTAPE 4 : UNE PREMIÈRE PAGE PHP
@@ -7,13 +6,10 @@
 // Définition du titre de la page
 $pageTitle = 'Catalogue';
 
-// Tableau contenant les 4 Pokémon
-$pokemons = [
-    ['id' => 1, 'name' => 'Bulbizarre', 'type' => 'Plante'],
-    ['id' => 4, 'name' => 'Salamèche', 'type' => 'Feu'],
-    ['id' => 7, 'name' => 'Carapuce', 'type' => 'Eau'],
-    ['id' => 25, 'name' => 'Pikachu', 'type' => 'Électrik'],
-];
+// Étape 5 : les 151 Pokémon viennent maintenant de la base, plus d'un tableau écrit à la main.
+require __DIR__ . '/src/db.php';      // getDb() : la connexion à MySQL
+require __DIR__ . '/src/pokemon.php'; // findAllPokemons() : lit la table pokemon
+$pokemons = findAllPokemons(getDb());
 
 // TODO 4 : Inclusion de l'en-tête
 // require permet d'inclure un fichier PHP.

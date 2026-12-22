@@ -1,4 +1,3 @@
-
 <?php
 // Étape 5 : connexion à la base de données.
 // Ce fichier permet à tous les fichiers PHP d'utiliser MySQL.
