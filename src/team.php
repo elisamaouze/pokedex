@@ -28,10 +28,9 @@ function getTeam(): array
  */
 function findPokemonName(PDO $db, int $id): ?string
 {
-    // Requête préparée : :id est une case à remplir, l'id de l'utilisateur ne touche jamais le texte du SQL.
+    // Une requête préparée : l'id vient de l'utilisateur, il ne va jamais dans le texte du SQL.
     $statement = $db->prepare('SELECT name FROM pokemon WHERE id = :id');
     $statement->execute(['id' => $id]);
-    // fetchColumn lit une seule valeur (le nom), ou false si aucune ligne ne correspond.
     $name = $statement->fetchColumn();
     return $name === false ? null : $name;
 }
@@ -54,25 +53,25 @@ function findPokemonName(PDO $db, int $id): ?string
  */
 function addToTeam(PDO $db, int $id): array
 {
-    // ★ 1. Le Pokémon doit exister (et on a besoin de son nom pour les messages).
+    // 1. Le Pokémon existe-t-il ?
     $name = findPokemonName($db, $id);
     if ($name === null) {
         return ['ok' => false, 'message' => "Ce Pokémon n'existe pas."];
     }
 
-    // ★★ 2. Les deux règles de lundi. Chaque return arrête la fonction : l'équipe ne change pas.
+    // 2. Les refus : déjà dans l'équipe, ou équipe pleine.
     $team = getTeam();
-    if (in_array($id, $team, true)) { // true : comparaison stricte, 25 n'est pas égal à "25"
+    if (in_array($id, $team, true)) {
         return ['ok' => false, 'message' => "$name est déjà dans votre équipe."];
     }
     if (count($team) >= TEAM_MAX) {
         return ['ok' => false, 'message' => 'Équipe complète (' . TEAM_MAX . '/' . TEAM_MAX . ') : retirez un Pokémon depuis Mon équipe.'];
     }
 
-    // ★ 3. Tout est bon : on ajoute à la fin et on range l'équipe dans la session.
+    // 3. Sinon : on ajoute, et on range l'équipe dans la session.
     $team[] = $id;
     $_SESSION['team'] = $team;
-    return ['ok' => true, 'message' => "$name rejoint votre équipe !"]; // guillemets doubles : $name est remplacé par le nom
+    return ['ok' => true, 'message' => "$name rejoint votre équipe !"];
 }
 
 /**
@@ -88,7 +87,6 @@ function addToTeam(PDO $db, int $id): array
  */
 function removeFromTeam(int $id): void
 {
-    // array_filter garde tous les id sauf celui-ci, mais laisse des trous dans les index ([0 => 7, 2 => 133]).
-    // array_values renumérote (0, 1, 2…) : sinon json_encode enverrait un objet {"0":7,"2":133} au lieu d'une liste.
+    // On garde tous les membres sauf celui-là, puis array_values renumérote les index (0, 1, 2…).
     $_SESSION['team'] = array_values(array_filter(getTeam(), fn (int $teamId) => $teamId !== $id));
 }

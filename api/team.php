@@ -9,18 +9,14 @@ require __DIR__ . '/../src/db.php';
 require __DIR__ . '/../src/json.php';
 require __DIR__ . '/../src/team.php';
 
-// Démarre la session : PHP retrouve le « casier » de ce visiteur grâce au cookie PHPSESSID.
-// Sans elle, $_SESSION serait vide à chaque requête et l'équipe serait oubliée.
 session_start();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     sendJson(['team' => getTeam()]);
 }
 
-// Ce que le JavaScript envoie, comme un formulaire : action=add&id=25.
-// ?? '' évite l'avertissement si le champ manque. filter_var renvoie l'entier, ou false pour « abc » :
-// (int) transforme false en 0, un id qui n'existe pas, donc l'ajout sera refusé proprement.
 $action = $_POST['action'] ?? '';
+// filter_var : le nombre entier, ou false (donc 0) pour "abc", "1 OR 1=1"…
 $id = (int) filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT);
 
 if ($action === 'add') {

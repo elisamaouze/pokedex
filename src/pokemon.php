@@ -96,26 +96,11 @@ function findAllPokemons(PDO $db): array
     $abilitiesById = findAbilitiesById($db);
 
     $pokemons = [];
-
-// 1. Récupérer tous les Pokémon, classés par identifiant.
-$sql = 'SELECT * FROM pokemon ORDER BY id';
-
-
-// 2. Parcourir chaque Pokémon récupéré.
-foreach ($db->query($sql) as $row) {
-
-    // 3. Transformer la ligne en Pokémon propre.
-    $pokemon = toPokemon(
-        $row,
-        $typesById[$row['id']] ?? [],
-        $abilitiesById[$row['id']] ?? []
-    );
-
-    // 4. Ajouter le Pokémon à notre tableau.
-    $pokemons[] = $pokemon;
-}
-
-return $pokemons;
+    // Une ligne par Pokémon, transformée en Pokémon propre avec ses types et ses capacités.
+    foreach ($db->query('SELECT * FROM pokemon ORDER BY id') as $row) {
+        $pokemons[] = toPokemon($row, $typesById[$row['id']] ?? [], $abilitiesById[$row['id']] ?? []);
+    }
+    return $pokemons;
 }
 
 /**
@@ -131,28 +116,13 @@ return $pokemons;
 function findTypesById(PDO $db): array
 {
     $typesById = [];
-
-    // 1. Récupérer les types de tous les Pokémon.
-    $sql = '
-        SELECT
-            pt.pokemon_id,
-            t.type_key,
-            t.label
-        FROM pokemon_type pt
-        JOIN type t ON t.type_key = pt.type_key
-        ORDER BY pt.pokemon_id, pt.slot
-    ';
-
-    // 2. Parcourir les résultats.
+    $sql = 'SELECT pt.pokemon_id, t.type_key, t.label
+            FROM pokemon_type pt
+            JOIN type t ON t.type_key = pt.type_key
+            ORDER BY pt.pokemon_id, pt.slot';
     foreach ($db->query($sql) as $row) {
-
-        // 3. Ranger chaque type sous l'identifiant de son Pokémon.
-        $typesById[$row['pokemon_id']][] = [
-            'key' => $row['type_key'],
-            'label' => $row['label'],
-        ];
+        $typesById[$row['pokemon_id']][] = ['key' => $row['type_key'], 'label' => $row['label']];
     }
-
     return $typesById;
 }
 
@@ -169,31 +139,13 @@ function findTypesById(PDO $db): array
  */
 function findPokemon(PDO $db, int $id): ?array
 {
-    // 1. Préparer une requête pour récupérer un seul Pokémon.
-    $sql = 'SELECT * FROM pokemon WHERE id = :id';
-
-    // 2. Préparer la requête SQL.
-    $stmt = $db->prepare($sql);
-
-    // 3. Exécuter la requête avec l'identifiant demandé.
-    $stmt->execute(['id' => $id]);
-
-    // 4. Récupérer le Pokémon.
-    $row = $stmt->fetch();
-
-    // 5. Si le Pokémon n'existe pas, retourner null.
-    if (!$row) {
+    // Une requête préparée : l'id vient de l'utilisateur, il ne va jamais dans le texte du SQL.
+    $statement = $db->prepare('SELECT * FROM pokemon WHERE id = :id');
+    $statement->execute(['id' => $id]);
+    $row = $statement->fetch();
+    if ($row === false) {
         return null;
     }
-
-    // 6. Récupérer ses types et ses capacités.
-    $typesById = findTypesById($db);
-    $abilitiesById = findAbilitiesById($db);
-
-    // 7. Transformer la ligne en Pokémon propre.
-    return toPokemon(
-        $row,
-        $typesById[$id] ?? [],
-        $abilitiesById[$id] ?? []
-    );
+    // Simple plutôt qu'optimal : les types et les capacités de tous les Pokémon, puis on garde les siens.
+    return toPokemon($row, findTypesById($db)[$id] ?? [], findAbilitiesById($db)[$id] ?? []);
 }
