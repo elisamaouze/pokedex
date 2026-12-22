@@ -2,12 +2,33 @@
 # Levels: ★ easy, ★★ medium. Instructions: step 8 and step 9 pages, section given in each TODO.
 
 services:
-  # TODO ★★ step 8 « La base en compose » : a service db, from the image mariadb:11.4,
-  #   with the root password in MARIADB_ROOT_PASSWORD, the port 3307 of your computer
-  #   linked to the port 3306 of the container, a volume for /var/lib/mysql,
-  #   and the folder ./database mounted in /docker-entrypoint-initdb.d.
+  # Étape 8 ★★ : la base de données MariaDB, dans un conteneur.
+  # « docker compose up -d » fait tout ce que faisait la longue commande « docker run » de l'étape 8.
+  db:
+    image: mariadb:11.4 # version fixée : la même base chez tout le monde
+    environment:
+      MARIADB_ROOT_PASSWORD: pokedex # mot de passe de root, le même que dans config.php
+    ports:
+      - "3307:3306" # port 3307 de ton ordinateur -> port 3306 du conteneur (3306 reste libre pour WAMP)
+    volumes:
+      # Les données vivent dans un volume : elles survivent si le conteneur est supprimé puis recréé.
+      - db-data:/var/lib/mysql
+      # Au tout premier démarrage (volume vide), MariaDB exécute les .sql de ce dossier :
+      # database/pokedex.sql est importé tout seul. :ro = lecture seule, le conteneur ne peut rien y modifier.
+      - ./database:/docker-entrypoint-initdb.d:ro
+
+  # Étape 8, bonus ★★★ : phpMyAdmin pour regarder la base du conteneur, sur http://localhost:8081
+  # (utilisateur root, mot de passe pokedex).
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db # entre conteneurs, la base s'appelle par le nom de son service : db
 
   # TODO ★ step 9 « L'application en compose » : a service app, built from the Dockerfile,
   #   on the port 8080, with the settings of the database (DB_HOST, DB_PASSWORD).
 
-# TODO ★★ step 8 « La base en compose » : declare the volume here.
+# Étape 8 ★★ : le volume nommé utilisé par le service db (Docker le crée au premier lancement).
+volumes:
+  db-data:
