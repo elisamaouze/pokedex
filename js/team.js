@@ -112,7 +112,24 @@ function showDetailMessage(text) {
  * @param {Pokemon} pokemon
  */
 function updateTeamButton(pokemon) {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 3, section « updateTeamButton ».
+  const button = document.querySelector('#team-toggle');
+
+  // 1. État de départ : la fiche sert pour tous les Pokémon, on efface ce qu'a laissé le précédent.
+  button.classList.remove('button-outline');
+  button.disabled = false;
+  showDetailMessage('');
+
+  // 2. Puis l'un des trois états.
+  if (isInTeam(pokemon.id)) {
+    button.textContent = "Dans l'équipe · Retirer";
+    button.classList.add('button-outline');
+  } else if (team.length >= TEAM_MAX) {
+    button.textContent = "Ajouter à l'équipe";
+    button.disabled = true;
+    showDetailMessage(`Équipe complète (${TEAM_MAX}/${TEAM_MAX}) : retirez un Pokémon depuis Mon équipe.`);
+  } else {
+    button.textContent = "Ajouter à l'équipe";
+  }
 }
 
 /**
@@ -132,8 +149,31 @@ function updateTeamButton(pokemon) {
  *   - c'est la seule fonction qui affiche l'équipe : après elle, tout l'écran dit la même chose que team.
  */
 function renderTeam() {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 3, section « renderTeam ».
-  // TODO ★★★ Les emplacements de « Mon équipe » : voir la spécification au-dessus de cette fonction. Indices : page de l'étape 3, section « Les emplacements ».
+  // ★★ 1. Le nombre de membres dans les deux compteurs (en haut de la liste et sur l'écran « Mon équipe »).
+  document.querySelector('#team-count').textContent = team.length;
+  document.querySelector('#team-count-badge').textContent = team.length;
+
+  // ★★ 2. Chaque carte de la liste : classe card-in-team ajoutée si son Pokémon est dans l'équipe, retirée sinon.
+  //    data-id est du texte ("7") : Number le transforme en nombre (7) pour le comparer aux id de team.
+  document.querySelectorAll('.card').forEach((card) => {
+    card.classList.toggle('card-in-team', isInTeam(Number(card.dataset.id)));
+  });
+
+  // ★★ 3. Pas d'enregistrement possible pour une équipe vide.
+  document.querySelector('#team-form button').disabled = team.length === 0;
+
+  // ★★★ L'écran « Mon équipe » : on passe des id ([7, 25]) aux objets Pokémon complets.
+  const members = team.map((id) => allPokemons.find((pokemon) => pokemon.id === id));
+  const slots = document.querySelector('#team-slots');
+  slots.replaceChildren(); // vide la liste avant de la redessiner
+  // Toujours TEAM_MAX emplacements : d'abord les membres, puis des emplacements libres.
+  for (let index = 0; index < TEAM_MAX; index += 1) {
+    if (index < members.length) {
+      slots.append(createSlot(members[index]));
+    } else {
+      slots.append(createEmptySlot());
+    }
+  }
 }
 
 /**
@@ -151,8 +191,31 @@ function renderTeam() {
  *   - le bloc de fin (le formulaire et le premier renderTeam) est fourni : laisse-le.
  */
 function setupTeam() {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 3, section « setupTeam ».
-  // TODO ★★★ Les boutons × de « Mon équipe » : voir la spécification au-dessus de cette fonction. Indices : page de l'étape 3, section « Les emplacements ».
+  // ★★ Le bouton de la fiche : ajoute ou retire le Pokémon affiché (currentPokemon).
+  document.querySelector('#team-toggle').addEventListener('click', () => {
+    if (isInTeam(currentPokemon.id)) {
+      removeFromTeam(currentPokemon.id);
+      renderTeam();
+      updateTeamButton(currentPokemon); // un retrait n'affiche pas de message
+    } else {
+      const result = addToTeam(currentPokemon.id);
+      renderTeam();
+      updateTeamButton(currentPokemon);
+      // En dernier : updateTeamButton vide le message, il effacerait celui-ci s'il passait après.
+      showDetailMessage(result.message);
+    }
+  });
+
+  // ★★★ Les boutons × de « Mon équipe » : un seul écouteur sur la liste, pour les 6 emplacements.
+  // closest remonte du point cliqué jusqu'au bouton × (ou renvoie null si on a cliqué ailleurs).
+  document.querySelector('#team-slots').addEventListener('click', (event) => {
+    const button = event.target.closest('.slot-remove');
+    if (button === null) {
+      return;
+    }
+    removeFromTeam(Number(button.dataset.id));
+    renderTeam();
+  });
 
   // Fourni : mardi, PHP traitera ce formulaire. Pour l'instant, on bloque l'envoi.
   document.querySelector('#team-form').addEventListener('submit', (event) => {
