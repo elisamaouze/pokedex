@@ -68,7 +68,20 @@ function removeFromTeam(id) {
  * @returns {{ok: boolean, message: string}}
  */
 function addToTeam(id) {
-  // TODO ★★ À toi de jouer. Pourquoi, découpage et indices : page de l'étape 3, section « addToTeam ».
+  // 1. Retrouver le Pokémon parmi les 151, pour avoir son nom dans les messages.
+  const pokemon = allPokemons.find((candidate) => candidate.id === id);
+
+  // 2. Les refus d'abord. Chaque return arrête la fonction : pas besoin de else.
+  if (isInTeam(id)) {
+    return { ok: false, message: `${pokemon.name} est déjà dans votre équipe.` };
+  }
+  if (team.length >= TEAM_MAX) {
+    return { ok: false, message: `Équipe complète (${TEAM_MAX}/${TEAM_MAX}) : retirez un Pokémon depuis Mon équipe.` };
+  }
+
+  // 3. Toutes les règles sont respectées : on ajoute l'id à la fin de l'équipe.
+  team.push(id);
+  return { ok: true, message: `${pokemon.name} rejoint votre équipe !` };
 }
 
 /**
