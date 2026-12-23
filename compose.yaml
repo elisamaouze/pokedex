@@ -35,6 +35,9 @@ services:
   # Étape 9 ★ : le site, fabriqué avec le Dockerfile, sur http://localhost:8080
   app:
     build: .
+    # Étape 10 ★★ : le nom de l'image sur Docker Hub (compte/nom:version).
+    # Pour la publier : docker compose build, puis docker compose push app.
+    image: elisamaouze/pokedex:1.0
     ports:
       - "8080:80"
     environment:
