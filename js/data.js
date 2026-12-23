@@ -100,12 +100,12 @@ function toPokemon(rawPokemon, typesList, abilitiesList) {
     id: rawPokemon.id,
     number: formatNumber(rawPokemon.id),
     name: getFrenchName(rawPokemon.names),
-    image: getImage(rawPokemon.sprites),
+    types: getTypes(rawPokemon.types, typesList),
     height: formatHeight(rawPokemon.height),
     weight: formatWeight(rawPokemon.weight),
-    description: getDescription(rawPokemon.flavor_text_entries),
-    types: getTypes(rawPokemon.types, typesList),
     abilities: getAbilities(rawPokemon.abilities, abilitiesList),
+    description: getDescription(rawPokemon.flavor_text_entries),
+    image: getImage(rawPokemon.sprites),
     stats: getStats(rawPokemon.stats)
   };
 }
